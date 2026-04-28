@@ -26,6 +26,24 @@ h2 {
   color: #52606d;
 }
 
+.subtitle-small {
+  font-size: 0.8rem;
+  opacity: 0.9;
+}
+
+.subtitle-warning {
+  display: block;
+  font-size: 0.75rem;
+  margin-top: 6px;
+  width: fit-content;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+  font-weight: 600;
+}
+
 .top-header {
   display: flex;
   align-items: flex-start;
@@ -263,6 +281,12 @@ body.night {
 
 body.night .subtitle {
   color: #9ca3af;
+}
+
+body.night .subtitle-warning {
+  border-color: #b45309;
+  background: #2f2500;
+  color: #fbbf24;
 }
 
 body.night .card,
