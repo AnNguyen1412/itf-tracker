@@ -206,6 +206,24 @@ tbody tr:last-child td {
   margin-bottom: 0;
 }
 
+.encounter-log-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.encounter-log-header h2 {
+  margin-bottom: 0;
+}
+
+.encounter-log-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .reminder-config-panel {
   margin-top: -2px;
   margin-bottom: 10px;

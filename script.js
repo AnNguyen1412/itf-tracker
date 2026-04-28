@@ -1,7 +1,7 @@
 const STORAGE_KEY = "itfTrackerData";
 const LOG_PAGE_SIZE = 10;
 const REMINDER_CONFIG_STORAGE_KEY = "itfEncounterReminderConfig";
-const DEFAULT_ENCOUNTER_REMINDER_INTERVAL_MS = 30_000;
+const DEFAULT_ENCOUNTER_REMINDER_INTERVAL_MS = 60_000;
 
 // App data shape:
 // {
@@ -43,6 +43,9 @@ const reminderConfigPanelEl = document.getElementById("reminderConfigPanel");
 const reminderEnabledInputEl = document.getElementById("reminderEnabledInput");
 const reminderSecondsInputEl = document.getElementById("reminderSecondsInput");
 const saveReminderConfigBtn = document.getElementById("saveReminderConfigBtn");
+const exportCsvBtn = document.getElementById("exportCsvBtn");
+const importCsvBtn = document.getElementById("importCsvBtn");
+const importCsvInput = document.getElementById("importCsvInput");
 
 encounterBtn.addEventListener("click", onAddEncounter);
 sameMapBtn.addEventListener("click", onAddEncounterSameMap);
@@ -53,6 +56,9 @@ logPrevBtn.addEventListener("click", onPrevLogPage);
 logNextBtn.addEventListener("click", onNextLogPage);
 reminderConfigBtn.addEventListener("click", onToggleReminderConfigPanel);
 saveReminderConfigBtn.addEventListener("click", onSaveReminderConfig);
+exportCsvBtn.addEventListener("click", onExportCsv);
+importCsvBtn.addEventListener("click", onImportCsvClick);
+importCsvInput.addEventListener("change", onImportCsvFileSelected);
 
 normalizeMapNumbers();
 syncReminderConfigForm();
@@ -629,4 +635,161 @@ function loadReminderConfig() {
 
 function saveReminderConfig() {
   localStorage.setItem(REMINDER_CONFIG_STORAGE_KEY, JSON.stringify(reminderConfig));
+}
+
+function onExportCsv() {
+  const lines = ["encounterNumber,mapNumber,hasDrop,timestamp"];
+  for (let index = 0; index < state.encounters.length; index += 1) {
+    const entry = state.encounters[index];
+    const encounterNumber = index + 1;
+    const timestamp = csvEscape(entry.timestamp || "");
+    lines.push(`${encounterNumber},${entry.mapNumber},${entry.hasDrop ? "true" : "false"},${timestamp}`);
+  }
+
+  const csvContent = lines.join("\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const downloadUrl = URL.createObjectURL(blob);
+  const downloadLink = document.createElement("a");
+  downloadLink.href = downloadUrl;
+  downloadLink.download = "itf-encounter-history.csv";
+  downloadLink.click();
+  URL.revokeObjectURL(downloadUrl);
+}
+
+function onImportCsvClick() {
+  importCsvInput.value = "";
+  importCsvInput.click();
+}
+
+async function onImportCsvFileSelected(event) {
+  const file = event.target.files?.[0];
+  if (!file) {
+    return;
+  }
+
+  try {
+    const csvText = await file.text();
+    const importedEncounters = parseEncounterCsv(csvText);
+    const confirmed = confirm(
+      `Import ${importedEncounters.length} encounters? This will replace current history.`,
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    state = { encounters: importedEncounters };
+    normalizeMapNumbers();
+    saveState();
+    currentLogPage = 1;
+    newlyAddedEncounter = null;
+    resetEncounterReminderCounter();
+    render();
+  } catch (error) {
+    alert(error instanceof Error ? error.message : "Failed to import CSV.");
+  } finally {
+    importCsvInput.value = "";
+  }
+}
+
+function parseEncounterCsv(csvText) {
+  const rows = parseCsvRows(csvText).filter((row) => row.some((cell) => cell.trim() !== ""));
+  if (rows.length === 0) {
+    throw new Error("CSV is empty.");
+  }
+
+  const expectedHeader = ["encounterNumber", "mapNumber", "hasDrop", "timestamp"];
+  const header = rows[0].map((cell) => cell.trim());
+  if (
+    header.length !== expectedHeader.length ||
+    !expectedHeader.every((column, index) => header[index] === column)
+  ) {
+    throw new Error("Invalid CSV header. Expected: encounterNumber,mapNumber,hasDrop,timestamp");
+  }
+
+  const encounters = [];
+  for (let index = 1; index < rows.length; index += 1) {
+    const row = rows[index];
+    if (row.length !== 4) {
+      throw new Error(`Invalid CSV row at line ${index + 1}.`);
+    }
+
+    const encounterNumber = Number(row[0].trim());
+    const mapNumber = Number(row[1].trim());
+    const hasDropRaw = row[2].trim().toLowerCase();
+    const timestamp = row[3].trim();
+    if (!Number.isInteger(encounterNumber) || encounterNumber < 1) {
+      throw new Error(`Invalid encounter number at line ${index + 1}.`);
+    }
+    if (encounterNumber !== index) {
+      throw new Error(`Encounter numbers must be sequential at line ${index + 1}.`);
+    }
+    if (!Number.isInteger(mapNumber) || mapNumber < 1) {
+      throw new Error(`Invalid map number at line ${index + 1}.`);
+    }
+    if (hasDropRaw !== "true" && hasDropRaw !== "false") {
+      throw new Error(`Invalid hasDrop value at line ${index + 1}. Use true/false.`);
+    }
+    if (timestamp && Number.isNaN(new Date(timestamp).getTime())) {
+      throw new Error(`Invalid timestamp at line ${index + 1}.`);
+    }
+
+    encounters.push({
+      hasDrop: hasDropRaw === "true",
+      timestamp,
+      mapNumber,
+    });
+  }
+
+  return encounters;
+}
+
+function parseCsvRows(csvText) {
+  const normalizedText = csvText.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const rows = [];
+  let row = [];
+  let currentCell = "";
+  let inQuotes = false;
+
+  for (let index = 0; index < normalizedText.length; index += 1) {
+    const char = normalizedText[index];
+    const nextChar = normalizedText[index + 1];
+
+    if (char === '"') {
+      if (inQuotes && nextChar === '"') {
+        currentCell += '"';
+        index += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+      continue;
+    }
+
+    if (char === "," && !inQuotes) {
+      row.push(currentCell);
+      currentCell = "";
+      continue;
+    }
+
+    if (char === "\n" && !inQuotes) {
+      row.push(currentCell);
+      rows.push(row);
+      row = [];
+      currentCell = "";
+      continue;
+    }
+
+    currentCell += char;
+  }
+
+  row.push(currentCell);
+  rows.push(row);
+  return rows;
+}
+
+function csvEscape(value) {
+  const stringValue = String(value);
+  if (!/[",\n]/.test(stringValue)) {
+    return stringValue;
+  }
+  return `"${stringValue.replace(/"/g, '""')}"`;
 }

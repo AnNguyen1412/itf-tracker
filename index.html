@@ -86,7 +86,14 @@
     </section>
 
     <section class="panel">
-      <h2>Encounter Log</h2>
+      <div class="encounter-log-header">
+        <h2>Encounter Log</h2>
+        <div class="encounter-log-actions">
+          <button id="exportCsvBtn" type="button">Export CSV</button>
+          <button id="importCsvBtn" type="button">Import CSV</button>
+          <input id="importCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
+        </div>
+      </div>
       <table>
         <thead>
           <tr>
