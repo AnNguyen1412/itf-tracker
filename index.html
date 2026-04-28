@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ITF Eye of Terror Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="night">
+  <main class="app">
+    <header class="top-header">
+      <div>
+        <h1>ITF Eye of Terror Tracker</h1>
+        <p class="subtitle">Track encounters and drops for It That Fled.</p>
+      </div>
+      <button id="resetBtn" class="danger">Reset Data</button>
+    </header>
+
+    <section class="stats">
+      <article class="card">
+        <h2>Total Encounters</h2>
+        <p id="totalEncounters">0</p>
+      </article>
+      <article class="card">
+        <h2>Total Maps</h2>
+        <p id="totalMaps">0</p>
+      </article>
+      <article class="card">
+        <h2>Total Drops</h2>
+        <p id="totalDrops">0</p>
+      </article>
+      <article class="card">
+        <h2>Dry Streak (Encounter)</h2>
+        <p id="dryStreakEncounter" title="Encounters since the last drop">0</p>
+      </article>
+      <article class="card">
+        <h2>Dry Streak (Map)</h2>
+        <p id="dryStreakMap" title="Maps since the last drop">0</p>
+      </article>
+    </section>
+
+    <section class="actions">
+      <button id="encounterBtn">+1 Encounter (New Map)</button>
+      <button id="sameMapBtn">+1 Encounter (Same Map)</button>
+      <button id="dropBtn">Record Drop for Current Encounter</button>
+    </section>
+
+    <section class="panel">
+      <div class="drop-history-header">
+        <h2>Drop History</h2>
+        <button id="reminderConfigBtn" type="button">Reminder Config</button>
+      </div>
+      <section id="reminderConfigPanel" class="reminder-config-panel hidden">
+        <h2>Encounter Reminder Config</h2>
+        <label class="config-row">
+          <input id="reminderEnabledInput" type="checkbox" checked />
+          Enable reminder warning
+        </label>
+        <label class="config-row" for="reminderSecondsInput">
+          Reminder timer (seconds)
+        </label>
+        <input id="reminderSecondsInput" type="number" min="1" step="1" value="30" />
+        <div class="config-actions">
+          <button id="saveReminderConfigBtn" type="button">Save Reminder Settings</button>
+        </div>
+      </section>
+      <div id="encounterReminderWarning" class="warning-banner hidden">
+        Warning: You have not clicked a +1 Encounter button recently.
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Drop at Map #</th>
+            <th>Streak from Last (Map)</th>
+            <th>Streak from Last (Encounter)</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody id="dropHistoryBody">
+          <tr>
+            <td colspan="5">No drops recorded yet.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="panel">
+      <h2>Encounter Log</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Encounter #</th>
+            <th>Map #</th>
+            <th>Drop?</th>
+            <th>Time</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="encounterLogBody">
+          <tr>
+            <td colspan="5">No encounters yet.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pagination">
+        <button id="logPrevBtn" type="button">Previous</button>
+        <span id="logPageInfo">Page 1 / 1</span>
+        <button id="logNextBtn" type="button">Next</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
